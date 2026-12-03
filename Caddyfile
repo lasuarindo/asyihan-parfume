@@ -1,0 +1,25 @@
+asyihan.id {
+    root * /var/www/html/public
+
+    encode gzip zstd
+
+    header {
+        X-Frame-Options SAMEORIGIN
+        X-Content-Type-Options nosniff
+        Referrer-Policy strict-origin-when-cross-origin
+        -Server
+    }
+
+    # Deny access to hidden files (e.g. .env, .git), keep .well-known
+    @hidden {
+        path */.*
+        not path */.well-known/*
+    }
+    respond @hidden 404
+
+    # Laravel: serve index.php, route everything through PHP-FPM
+    php_fastcgi app:9000
+
+    # Serve static assets + uploaded files (public/storage symlink)
+    file_server
+}

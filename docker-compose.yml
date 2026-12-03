@@ -1,0 +1,138 @@
+name: asyihan-parfume
+
+services:
+  app:
+    image: asyihan-parfume-app:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: app
+    restart: unless-stopped
+    env_file:
+      - .env
+    networks:
+      - asyihan
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      LOG_CHANNEL: stderr
+      APP_URL: ${APP_URL:-https://asyihan.id}
+      APP_KEY: ${APP_KEY:?Set APP_KEY in .env}
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_DATABASE: ${DB_DATABASE:-asyihan}
+      DB_USERNAME: ${DB_USERNAME:-asyihan}
+      DB_PASSWORD: ${DB_PASSWORD:-secret}
+    volumes:
+      - app_public:/var/www/html/public
+      - ./storage:/var/www/html/storage
+    command: ["app"]
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "php artisan about > /dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  queue:
+    image: asyihan-parfume-app:latest
+    restart: unless-stopped
+    env_file:
+      - .env
+    networks:
+      - asyihan
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      LOG_CHANNEL: stderr
+      APP_URL: ${APP_URL:-https://asyihan.id}
+      APP_KEY: ${APP_KEY:?Set APP_KEY in .env}
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_DATABASE: ${DB_DATABASE:-asyihan}
+      DB_USERNAME: ${DB_USERNAME:-asyihan}
+      DB_PASSWORD: ${DB_PASSWORD:-secret}
+    volumes:
+      - ./storage:/var/www/html/storage
+    command: ["queue"]
+    depends_on:
+      app:
+        condition: service_healthy
+
+  scheduler:
+    image: asyihan-parfume-app:latest
+    restart: unless-stopped
+    env_file:
+      - .env
+    networks:
+      - asyihan
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      LOG_CHANNEL: stderr
+      APP_URL: ${APP_URL:-https://asyihan.id}
+      APP_KEY: ${APP_KEY:?Set APP_KEY in .env}
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_DATABASE: ${DB_DATABASE:-asyihan}
+      DB_USERNAME: ${DB_USERNAME:-asyihan}
+      DB_PASSWORD: ${DB_PASSWORD:-secret}
+    volumes:
+      - ./storage:/var/www/html/storage
+    command: ["scheduler"]
+    depends_on:
+      app:
+        condition: service_healthy
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - app_public:/var/www/html/public:ro
+      - ./storage:/var/www/html/storage:ro
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - asyihan
+    depends_on:
+      app:
+        condition: service_healthy
+
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-asyihan}
+      MYSQL_USER: ${DB_USERNAME:-asyihan}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-secret}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-secret-root}
+    volumes:
+      - db_data:/var/lib/mysql
+    networks:
+      - asyihan
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$$MYSQL_ROOT_PASSWORD || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+volumes:
+  app_public:
+  db_data:
+  caddy_data:
+  caddy_config:
+
+networks:
+  asyihan:
+    driver: bridge
