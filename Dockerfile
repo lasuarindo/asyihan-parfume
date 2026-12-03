@@ -67,6 +67,7 @@ RUN set -eux; \
         bootstrap/cache; \
     php artisan package:discover --ansi; \
     php artisan vendor:publish --tag=laravel-assets --ansi --force; \
+    cp -a public /opt/public-src; \
     chown -R www-data:www-data storage bootstrap/cache public; \
     chmod -R u+rwX,g+rwX storage bootstrap/cache
 

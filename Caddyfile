@@ -1,4 +1,5 @@
-asyihan.id {
+# Plain HTTP inside the Docker network. TLS is terminated by caddy-proxy.
+:80 {
     root * /var/www/html/public
 
     encode gzip zstd
@@ -18,7 +19,10 @@ asyihan.id {
     respond @hidden 404
 
     # Laravel: serve index.php, route everything through PHP-FPM
-    php_fastcgi app:9000
+    php_fastcgi app:9000 {
+        # The original request was HTTPS at caddy-proxy, not here.
+        header_up X-Forwarded-Proto https
+    }
 
     # Serve static assets + uploaded files (public/storage symlink)
     file_server

@@ -26,8 +26,18 @@ prepare_permissions() {
     chmod -R u+rwX,g+rwX storage bootstrap/cache 2>/dev/null || true
 }
 
+sync_public_assets() {
+    # public is a shared volume, so it keeps the assets from the first image.
+    # Refresh it from the copy baked into the image on every boot.
+    if [ -d /opt/public-src ]; then
+        rm -rf public/build
+        cp -a /opt/public-src/. public/
+    fi
+}
+
 case "$role" in
     app)
+        sync_public_assets
         prepare_permissions
         # Drop stale caches, run migrations once on boot, then rebuild caches.
         # cache:clear can fail on a fresh DB before the cache table exists.

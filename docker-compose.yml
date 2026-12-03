@@ -18,6 +18,7 @@ services:
       LOG_CHANNEL: stderr
       APP_URL: ${APP_URL:-https://asyihan.id}
       APP_KEY: ${APP_KEY:?Set APP_KEY in .env}
+      SESSION_SECURE_COOKIE: "true"
       DB_CONNECTION: mysql
       DB_HOST: db
       DB_PORT: "3306"
@@ -91,19 +92,20 @@ services:
         condition: service_healthy
 
   caddy:
+    # Internal web server: FastCGI to app, plain HTTP to the infra proxy.
+    # Public ports + TLS are handled by caddy-proxy in /srv/infra/proxy.
     image: caddy:2-alpine
     restart: unless-stopped
-    ports:
-      - "${HTTP_PORT:-80}:80"
-      - "${HTTPS_PORT:-443}:443"
     volumes:
       - app_public:/var/www/html/public:ro
       - ./storage:/var/www/html/storage:ro
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data
-      - caddy_config:/config
     networks:
       - asyihan
+      - proxy-net
+    labels:
+      caddy: asyihan.id
+      caddy.reverse_proxy: "{{upstreams 80}}"
     depends_on:
       app:
         condition: service_healthy
@@ -130,9 +132,9 @@ services:
 volumes:
   app_public:
   db_data:
-  caddy_data:
-  caddy_config:
 
 networks:
   asyihan:
     driver: bridge
+  proxy-net:
+    external: true
