@@ -35,6 +35,33 @@ sync_public_assets() {
     fi
 }
 
+wait_for_database() {
+    if [ "${DB_CONNECTION:-mysql}" != "mysql" ]; then
+        return 0
+    fi
+
+    attempt=0
+    until php -r '
+        $dsn = sprintf(
+            "mysql:host=%s;port=%s;dbname=%s",
+            getenv("DB_HOST") ?: "127.0.0.1",
+            getenv("DB_PORT") ?: "3306",
+            getenv("DB_DATABASE") ?: "asyihan"
+        );
+        new PDO($dsn, getenv("DB_USERNAME") ?: "root", getenv("DB_PASSWORD") ?: "", [
+            PDO::ATTR_TIMEOUT => 3,
+        ]);
+    ' >/dev/null 2>&1; do
+        attempt=$((attempt + 1))
+        if [ "$attempt" -ge 30 ]; then
+            echo "[entrypoint] database is unreachable, giving up" >&2
+            return 1
+        fi
+        echo "[entrypoint] waiting for database (${attempt}/30)..."
+        sleep 2
+    done
+}
+
 case "$role" in
     app)
         sync_public_assets
@@ -42,6 +69,7 @@ case "$role" in
         # Drop stale caches, run migrations once on boot, then rebuild caches.
         # cache:clear can fail on a fresh DB before the cache table exists.
         php artisan optimize:clear || true
+        wait_for_database
         php artisan migrate --force --no-interaction
         php artisan optimize
         prepare_permissions
@@ -49,15 +77,18 @@ case "$role" in
         ;;
     queue)
         prepare_permissions
+        wait_for_database
         exec php artisan queue:work --sleep=3 --tries=3 --max-time=3600 --no-interaction
         ;;
     scheduler)
         prepare_permissions
+        wait_for_database
         exec php artisan schedule:work --no-interaction
         ;;
     migrate)
         prepare_permissions
         php artisan optimize:clear || true
+        wait_for_database
         php artisan migrate --force --no-interaction
         ;;
     *)
