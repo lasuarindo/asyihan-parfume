@@ -46,7 +46,6 @@ RUN set -eux; \
         bcmath \
         opcache \
         pcntl; \
-    apk del .php-build-deps; \
     { \
         echo 'expose_php=Off'; \
         echo 'memory_limit=256M'; \
