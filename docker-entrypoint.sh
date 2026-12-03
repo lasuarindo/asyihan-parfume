@@ -30,7 +30,8 @@ case "$role" in
     app)
         prepare_permissions
         # Drop stale caches, run migrations once on boot, then rebuild caches.
-        php artisan optimize:clear
+        # cache:clear can fail on a fresh DB before the cache table exists.
+        php artisan optimize:clear || true
         php artisan migrate --force --no-interaction
         php artisan optimize
         prepare_permissions
@@ -46,7 +47,7 @@ case "$role" in
         ;;
     migrate)
         prepare_permissions
-        php artisan optimize:clear
+        php artisan optimize:clear || true
         php artisan migrate --force --no-interaction
         ;;
     *)
