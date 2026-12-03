@@ -40,12 +40,7 @@ FROM php:8.5-fpm-alpine AS app
 RUN set -eux; \
     apk add --no-cache oniguruma; \
     apk add --no-cache --virtual .php-build-deps $PHPIZE_DEPS oniguruma-dev; \
-    docker-php-ext-install -j"$(nproc)" \
-        pdo_mysql \
-        mbstring \
-        bcmath \
-        opcache \
-        pcntl; \
+    docker-php-ext-install pdo_mysql mbstring bcmath pcntl; \
     { \
         echo 'expose_php=Off'; \
         echo 'memory_limit=256M'; \
@@ -54,16 +49,7 @@ RUN set -eux; \
         echo 'post_max_size=24M'; \
         echo 'realpath_cache_size=4M'; \
         echo 'realpath_cache_ttl=600'; \
-    } > /usr/local/etc/php/conf.d/99-app.ini; \
-    { \
-        echo 'opcache.enable=1'; \
-        echo 'opcache.enable_cli=0'; \
-        echo 'opcache.memory_consumption=128'; \
-        echo 'opcache.interned_strings_buffer=16'; \
-        echo 'opcache.max_accelerated_files=10000'; \
-        echo 'opcache.validate_timestamps=0'; \
-        echo 'opcache.save_comments=1'; \
-    } > /usr/local/etc/php/conf.d/99-opcache.ini
+    } > /usr/local/etc/php/conf.d/99-app.ini
 
 WORKDIR /var/www/html
 
