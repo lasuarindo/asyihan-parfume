@@ -38,8 +38,8 @@ RUN npm run build
 FROM php:8.5-fpm-alpine AS app
 
 RUN set -eux; \
-    apk add --no-cache libonig; \
-    apk add --no-cache --virtual .php-build-deps $PHPIZE_DEPS libonig-dev; \
+    apk add --no-cache oniguruma; \
+    apk add --no-cache --virtual .php-build-deps $PHPIZE_DEPS oniguruma-dev; \
     docker-php-ext-install -j"$(nproc)" \
         pdo_mysql \
         mbstring \
